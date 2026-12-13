@@ -11,7 +11,7 @@ import build_variants as core
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = ROOT / "missions" / "sources"
+SOURCES = ROOT / "sources" / "nuclear-escalation" / "shared"
 ARCHIPELAGO_INTERNAL = SOURCES / "air_archipelago_nuclear_escalation_tdm.blk"
 SHIP_SOURCES = {
     "1970": SOURCES / "nuclear_escalation_ships_1970.blk",
@@ -73,7 +73,7 @@ MAPS = {
     "archipelago": {
         "label": "Archipelago",
         "source": ARCHIPELAGO_INTERNAL,
-        "output": ROOT / "missions" / "ne-archipelago-all-eras",
+        "output": core.NE_DIR / "archipelago",
         "airspawns": core.ARCHIPELAGO_AIRSPAWNS,
         "main_forward_suffixes": ("04", "05"),
         "helicopter_fields": ("01", "02", "03"),
@@ -81,7 +81,7 @@ MAPS = {
     "southeastern-city": {
         "label": "Southeastern City",
         "source": core.SOUTHEASTERN_CITY_SOURCE,
-        "output": ROOT / "missions" / "ne-southeastern-city-all-eras",
+        "output": core.NE_DIR / "southeastern-city",
         "airspawns": core.SOUTH_EASTERN_CITY_AIRSPAWNS,
         "main_forward_suffixes": ("03", "04"),
         "helicopter_fields": ("01", "02"),
@@ -193,7 +193,7 @@ def build_ranked_source(source: Path, era: Era) -> str:
 
 
 def set_metadata(text: str, map_label: str, era: Era, mode: str, detail: str) -> str:
-    title = f"Nuclear Escalation · {map_label} · {era.label} [{mode}]"
+    title = f"Nuclear Escalation · {map_label} · {era.slug.replace('-', ' ').title()} · {mode}"
     description = (
         f"Custom {era.label} version of the official Nuclear Escalation mission. "
         "Stars mark Soviet-aligned air defenses; crosses mark NATO. "
@@ -456,34 +456,18 @@ def add_quick_start(text: str, map_config: dict[str, object], era: Era) -> str:
 def build_one_family(map_config: dict[str, object], era: Era) -> dict[str, str]:
     source = build_ranked_source(map_config["source"], era)
     map_label = str(map_config["label"])
-    normal = set_metadata(source, map_label, era, "NORMAL", "All defenses retain their stock behavior.")
+    normal = set_metadata(source, map_label, era, "Normal", "All defenses retain their stock behavior.")
     silent = disable_strategic_channels(source, era)
-    sead = set_metadata(
-        add_quick_start(silent, map_config, era),
-        map_label,
-        era,
-        "SEAD TRAINING",
-        "All strategic batteries remain present and targetable but have zero engagement channels; era-correct shorter-range defenses remain stock. Quick-start spawns and a 30-second respawn are enabled.",
-    )
-    easy = set_metadata(
-        add_quick_start(override_all_direct_defenses(silent, era), map_config, era),
-        map_label,
-        era,
-        "EASY",
-        "Strategic batteries are silent; directly configurable gun-AA sensors are capped at 4 km and Osa/Roland sensors at 8 km. Quick-start spawns and a 30-second respawn are enabled.",
-    )
     peaceful = set_metadata(
         add_quick_start(core.enable_peaceful_player_protection(silent), map_config, era),
         map_label,
         era,
-        "PEACEFUL EXPLORATION",
+        "Peaceful",
         "Every era-correct map unit remains present, while all players are continuously hidden from AI targeting and made immortal. Quick-start spawns are enabled.",
     )
     return {
         "normal.blk": normal,
-        "sead-training.blk": sead,
-        "easy.blk": easy,
-        "peaceful-exploration.blk": peaceful,
+        "peaceful.blk": peaceful,
     }
 
 

@@ -1,0 +1,17 @@
+{
+  "datamine": "https://github.com/gszabi99/War-Thunder-Datamine",
+  "commit": "a2a85fba1af5a8e87add679b812b76c53346c6db",
+  "version": "2.62.0.33",
+  "rank": 30,
+  "missions": {
+    "archipelago": {
+      "source": "missions/cta/planes/nuclear_escalation/air_archipelago_nuclear_escalation_tdm.blkx",
+      "level": "levels/air_archipelago.bin"
+    },
+    "southeastern-city": {
+      "source": "missions/cta/planes/nuclear_escalation/air_south_eastern_city_nuclear_escalation_tdm.blkx",
+      "level": "levels/air_south_eastern_city.bin"
+    }
+  },
+  "rank_tables": "missions/cta/planes/nuclear_escalation/ecs_templates_rank_tables.blkx"
+}
