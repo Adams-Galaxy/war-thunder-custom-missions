@@ -16,7 +16,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "missions" / "ne-kamchatka-2018" / "source.blk"
+OUT = ROOT / "sources" / "nuclear-escalation" / "kamchatka" / "2018.blk"
 DATAMINE = Path("/home/adam/dev/WTFTD-War_Thunder_Full_Test_Drive/.cache/datamine")
 WTFTD = Path("/home/adam/dev/WTFTD-War_Thunder_Full_Test_Drive")
 MISSION = "gamedata/missions/cta/planes/nuclear_escalation/air_kamchatka_nuclear_escalation_tdm.blkx"

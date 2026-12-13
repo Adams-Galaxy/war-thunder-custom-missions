@@ -7,14 +7,15 @@ import re
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MISSION_DIR = ROOT / "missions" / "ne-archipelago-2018"
-SOURCE = MISSION_DIR / "source.blk"
-SOUTHEASTERN_CITY_DIR = ROOT / "missions" / "ne-southeastern-city"
-SOUTHEASTERN_CITY_SOURCE = SOUTHEASTERN_CITY_DIR / "source.blk"
-KAMCHATKA_DIR = ROOT / "missions" / "ne-kamchatka-2018"
-KAMCHATKA_SOURCE = KAMCHATKA_DIR / "source.blk"
-ARCHIPELAGO_SOURCE = MISSION_DIR / "source.blk"
-SOUTHEASTERN_DIAGNOSTICS_DIR = SOUTHEASTERN_CITY_DIR / "diagnostics"
+NE_DIR = ROOT / "missions" / "multiplayer" / "nuclear-escalation"
+SOURCE_DIR = ROOT / "sources" / "nuclear-escalation"
+MISSION_DIR = NE_DIR / "archipelago" / "2018"
+SOURCE = SOURCE_DIR / "archipelago" / "2018.blk"
+SOUTHEASTERN_CITY_DIR = NE_DIR / "southeastern-city" / "2018"
+SOUTHEASTERN_CITY_SOURCE = SOURCE_DIR / "southeastern-city" / "2018.blk"
+KAMCHATKA_DIR = NE_DIR / "kamchatka" / "2018"
+KAMCHATKA_SOURCE = SOURCE_DIR / "kamchatka" / "2018.blk"
+ARCHIPELAGO_SOURCE = SOURCE
 
 
 def remove_object_groups_with_templates(text: str, templates: tuple[str, ...]) -> str:
@@ -66,7 +67,7 @@ def remove_nested_blocks(text: str, block_name: str, indent: str = "      ") -> 
 
 
 def set_english_metadata(text: str, tag: str, detail: str) -> str:
-    title = f'Nuclear Escalation · Archipelago · Training (2018) [{tag}]'
+    title = f'Nuclear Escalation · Archipelago · 2018 · {tag}'
     description = (
         "Custom version of the event mission with 2018-era air defenses. "
         "Stars mark Soviet-aligned air defenses; crosses mark NATO. "
@@ -93,7 +94,7 @@ def set_english_metadata(text: str, tag: str, detail: str) -> str:
 
 def set_kamchatka_metadata(text: str, tag: str, detail: str) -> str:
     """Give a standalone Kamchatka variant a URL-safe English identity."""
-    title = f'Nuclear Escalation · Kamchatka (2018) [{tag}]'
+    title = f'Nuclear Escalation · Kamchatka · 2018 · {tag}'
     description = (
         "Custom version of the official Nuclear Escalation mission. "
         "Stars mark Soviet-aligned air defenses; crosses mark NATO. "
@@ -830,7 +831,7 @@ def disable_pretty_sam_channels(text: str) -> str:
 
 
 def set_pretty_english_metadata(text: str, tag: str, detail: str) -> str:
-    title = f"Nuclear Escalation · Southeastern City [{tag}]"
+    title = f"Nuclear Escalation · Southeastern City · 2018 · {tag}"
     description = (
         "Custom version of the official Nuclear Escalation mission. "
         "Stars mark Soviet-aligned air defenses; crosses mark NATO. "
@@ -1579,51 +1580,14 @@ def build_southeastern_city_variants() -> None:
 
     normal = compact_scalar_syntax(set_pretty_english_metadata(
         source,
-        "NORMAL",
+        "Normal",
         "All strategic and airfield defenses retain their stock behavior.",
     ))
 
     silent = disable_pretty_sam_channels(source)
-    silent_hq11_18km = compact_scalar_syntax(set_pretty_english_metadata(
-        silent,
-        "SEAD TRAINING · AIRFIELD SAMS 18 KM",
-        "Strategic S-300 and SAMP/T sites remain targetable but cannot engage; HQ-11 and SPYDER sensors activate only within 18 km. Quick-start aircraft, helicopter, and naval spawns are enabled.",
-    ))
-    silent_hq11_18km = override_both_airfield_long_range_defenses(
-        silent_hq11_18km,
-        expected_airfields=10,
-    )
-    silent_hq11_18km = add_quick_start_package(
-        silent_hq11_18km,
-        SOUTH_EASTERN_CITY_AIRSPAWNS,
-        main_forward_suffixes=("03", "04"),
-        helicopter_fields=("01", "02"),
-    )
-
-    no_long_range = compact_scalar_syntax(set_pretty_english_metadata(
-        silent,
-        "EASY · STRATEGIC SAMS DISABLED",
-        "All strategic sites remain physically present but cannot engage. HQ-11 and SPYDER sensors activate within 18 km, Pantsir within 8 km, and directly configurable 2S6 and Crotale units within 6 km. Quick-start spawns are enabled.",
-    ))
-    no_long_range = override_all_direct_2018_air_defenses(
-        no_long_range,
-        expected_counts={
-            "airfield": 10,
-            "strongpoint": 14,
-            "cover": 32,
-            "storage": 8,
-        },
-    )
-    no_long_range = add_quick_start_package(
-        no_long_range,
-        SOUTH_EASTERN_CITY_AIRSPAWNS,
-        main_forward_suffixes=("03", "04"),
-        helicopter_fields=("01", "02"),
-    )
-
     peaceful = compact_scalar_syntax(set_pretty_english_metadata(
         silent,
-        "PEACEFUL EXPLORATION",
+        "Peaceful",
         "All map units remain present, strategic sites have zero engagement channels, and every player vehicle is continuously hidden from AI targeting and made immortal. Quick-start aircraft, helicopter, and naval spawns are enabled.",
     ))
     peaceful = enable_peaceful_player_protection(peaceful)
@@ -1636,185 +1600,11 @@ def build_southeastern_city_variants() -> None:
 
     variants = {
         "normal.blk": normal,
-        "sead-training-hq11-18km.blk": silent_hq11_18km,
-        "no-long-range-sams.blk": no_long_range,
-        "peaceful-exploration.blk": peaceful,
+        "peaceful.blk": peaceful,
     }
     for name, variant in variants.items():
         assert_balanced(variant)
         (SOUTHEASTERN_CITY_DIR / name).write_text(variant, encoding="utf-8")
-
-    # Two-way isolation for the remote custom-room validator. If only the
-    # first file fails, the new/reworked level is not accepted. If only the
-    # second fails, a Southeastern mission entity or action is rejected.
-    SOUTHEASTERN_DIAGNOSTICS_DIR.mkdir(exist_ok=True)
-    archipelago_on_southeastern = ARCHIPELAGO_SOURCE.read_text(encoding="utf-8")
-    archipelago_on_southeastern = archipelago_on_southeastern.replace(
-        'level:t="levels/air_archipelago.bin"',
-        'level:t="levels/air_south_eastern_city.bin"',
-        1,
-    )
-    archipelago_on_southeastern = set_english_metadata(
-        archipelago_on_southeastern,
-        "DIAGNOSTIC · SOUTHEASTERN LEVEL",
-        "Known-working Archipelago mission content using only the Southeastern City level.",
-    )
-
-    southeastern_on_archipelago = normal.replace(
-        'level:t="levels/air_south_eastern_city.bin"',
-        'level:t="levels/air_archipelago.bin"',
-        1,
-    )
-    southeastern_on_archipelago = set_pretty_english_metadata(
-        southeastern_on_archipelago,
-        "DIAGNOSTIC · ARCHIPELAGO LEVEL",
-        "Southeastern City mission content using only the known-working Archipelago level.",
-    )
-
-    southeastern_logic_archipelago_units = replace_top_level_block(
-        normal,
-        ARCHIPELAGO_SOURCE.read_text(encoding="utf-8"),
-        "units",
-    )
-    southeastern_logic_archipelago_units = set_pretty_english_metadata(
-        southeastern_logic_archipelago_units,
-        "DIAGNOSTIC · ARCHIPELAGO UNITS",
-        "Southeastern logic, zones, and routes with the known-working Archipelago units block.",
-    )
-
-    southeastern_nomesh_replaced = normal.replace(
-        'unit_class:t="nt_assembly_area_nomesh"',
-        'unit_class:t="nt_assembly_area_foundation"',
-    )
-    if southeastern_nomesh_replaced == normal or normal.count(
-        'unit_class:t="nt_assembly_area_nomesh"'
-    ) != 2:
-        raise ValueError("Expected exactly two no-mesh assembly areas")
-    southeastern_nomesh_replaced = set_pretty_english_metadata(
-        southeastern_nomesh_replaced,
-        "DIAGNOSTIC · STANDARD ASSEMBLY FOUNDATIONS",
-        "Southeastern mission with only its two no-mesh assembly-area classes replaced.",
-    )
-
-    southeastern_quoted_storage_templates = set_pretty_english_metadata(
-        normal,
-        "DIAGNOSTIC · QUOTED STORAGE TEMPLATES",
-        "Complete Southeastern mission with its eight plus-sign storage template names quoted.",
-    )
-
-    southeastern_object_names = [
-        name for _, _, name, _ in named_object_group_blocks(normal)
-    ]
-    if len(southeastern_object_names) != 98:
-        raise ValueError(
-            f"Expected 98 Southeastern object groups, got {len(southeastern_object_names)}"
-        )
-    first_object_half = set(southeastern_object_names[:50])
-    second_object_half = set(southeastern_object_names[50:])
-    objects_first_half = replace_named_object_groups(
-        southeastern_logic_archipelago_units, normal, first_object_half
-    )
-    objects_first_half = set_pretty_english_metadata(
-        objects_first_half,
-        "DIAGNOSTIC · OBJECTS 1-50",
-        "Known-working units block with Southeastern object groups 1 through 50.",
-    )
-    objects_second_half = replace_named_object_groups(
-        southeastern_logic_archipelago_units, normal, second_object_half
-    )
-    objects_second_half = set_pretty_english_metadata(
-        objects_second_half,
-        "DIAGNOSTIC · OBJECTS 51-98",
-        "Known-working units block with Southeastern object groups 51 through 98.",
-    )
-    first_object_quarter = set(southeastern_object_names[:25])
-    second_object_quarter = set(southeastern_object_names[25:50])
-    objects_first_quarter = replace_named_object_groups(
-        southeastern_logic_archipelago_units, normal, first_object_quarter
-    )
-    objects_first_quarter = set_pretty_english_metadata(
-        objects_first_quarter,
-        "DIAGNOSTIC · OBJECTS 1-25",
-        "Known-working units block with Southeastern object groups 1 through 25.",
-    )
-    objects_second_quarter = replace_named_object_groups(
-        southeastern_logic_archipelago_units, normal, second_object_quarter
-    )
-    objects_second_quarter = set_pretty_english_metadata(
-        objects_second_quarter,
-        "DIAGNOSTIC · OBJECTS 26-50",
-        "Known-working units block with Southeastern object groups 26 through 50.",
-    )
-    first_object_eighth = set(southeastern_object_names[:12])
-    second_object_eighth = set(southeastern_object_names[12:25])
-    objects_first_eighth = replace_named_object_groups(
-        southeastern_logic_archipelago_units, normal, first_object_eighth
-    )
-    objects_first_eighth = set_pretty_english_metadata(
-        objects_first_eighth,
-        "DIAGNOSTIC · OBJECTS 1-12",
-        "Known-working units block with Southeastern object groups 1 through 12.",
-    )
-    objects_second_eighth = replace_named_object_groups(
-        southeastern_logic_archipelago_units, normal, second_object_eighth
-    )
-    objects_second_eighth = set_pretty_english_metadata(
-        objects_second_eighth,
-        "DIAGNOSTIC · OBJECTS 13-25",
-        "Known-working units block with Southeastern object groups 13 through 25.",
-    )
-    narrowed_object_ranges = ((1, 6), (7, 12), (13, 18), (19, 25))
-    narrowed_object_variants: dict[str, str] = {}
-    for first, last in narrowed_object_ranges:
-        selected = set(southeastern_object_names[first - 1 : last])
-        variant = replace_named_object_groups(
-            southeastern_logic_archipelago_units, normal, selected
-        )
-        variant = set_pretty_english_metadata(
-            variant,
-            f"DIAGNOSTIC · OBJECTS {first}-{last}",
-            f"Known-working units block with Southeastern object groups {first} through {last}.",
-        )
-        narrowed_object_variants[
-            f"southeastern-objects-{first:02d}-{last:02d}.blk"
-        ] = variant
-
-    focused_object_ranges = ((7, 10), (11, 12), (13, 14), (15, 18))
-    focused_object_variants: dict[str, str] = {}
-    for first, last in focused_object_ranges:
-        selected = set(southeastern_object_names[first - 1 : last])
-        variant = replace_named_object_groups(
-            southeastern_logic_archipelago_units, normal, selected
-        )
-        variant = set_pretty_english_metadata(
-            variant,
-            f"DIAGNOSTIC · OBJECTS {first}-{last}",
-            f"Known-working units block with Southeastern object groups {first} through {last}.",
-        )
-        focused_object_variants[
-            f"southeastern-objects-{first:02d}-{last:02d}.blk"
-        ] = variant
-
-    diagnostic_variants = {
-        "archipelago-content-southeastern-level.blk": archipelago_on_southeastern,
-        "southeastern-content-archipelago-level.blk": southeastern_on_archipelago,
-        "southeastern-logic-archipelago-units.blk": southeastern_logic_archipelago_units,
-        "southeastern-nomesh-replaced.blk": southeastern_nomesh_replaced,
-        "southeastern-quoted-storage-templates.blk": southeastern_quoted_storage_templates,
-        "southeastern-objects-01-50.blk": objects_first_half,
-        "southeastern-objects-51-98.blk": objects_second_half,
-        "southeastern-objects-01-25.blk": objects_first_quarter,
-        "southeastern-objects-26-50.blk": objects_second_quarter,
-        "southeastern-objects-01-12.blk": objects_first_eighth,
-        "southeastern-objects-13-25.blk": objects_second_eighth,
-        **narrowed_object_variants,
-        **focused_object_variants,
-    }
-    for name, variant in diagnostic_variants.items():
-        assert_balanced(variant)
-        (SOUTHEASTERN_DIAGNOSTICS_DIR / name).write_text(
-            variant, encoding="utf-8"
-        )
 
 
 def build_kamchatka_variants() -> None:
@@ -1828,32 +1618,15 @@ def build_kamchatka_variants() -> None:
 
     normal = set_kamchatka_metadata(
         source,
-        "NORMAL",
+        "Normal",
         "All strategic and airfield defenses retain their stock behavior.",
     )
 
     silent = disable_sam_channels(source)
-    sead = override_both_airfield_long_range_defenses(silent, expected_airfields=12)
-    sead = set_kamchatka_metadata(
-        sead,
-        "SEAD TRAINING · AIRFIELD SAMS 18 KM",
-        "Strategic S-300 and SAMP/T sites remain targetable but cannot engage; "
-        "HQ-11 and SPYDER sensors activate only within 18 km.",
-    )
-
-    easy = override_all_direct_2018_air_defenses(silent)
-    easy = set_kamchatka_metadata(
-        easy,
-        "EASY · STRATEGIC SAMS DISABLED",
-        "All strategic sites remain physically present but cannot engage. "
-        "HQ-11 and SPYDER sensors activate within 18 km, Pantsir within 8 km, "
-        "and directly configurable 2S6 and Crotale units within 6 km.",
-    )
-
     peaceful = enable_peaceful_player_protection(silent)
     peaceful = set_kamchatka_metadata(
         peaceful,
-        "PEACEFUL EXPLORATION",
+        "Peaceful",
         "All map units remain present, strategic sites have zero engagement "
         "channels, and every player vehicle is continuously hidden from AI "
         "targeting and made immortal.",
@@ -1861,174 +1634,37 @@ def build_kamchatka_variants() -> None:
 
     for name, variant in {
         "normal.blk": normal,
-        "sead-training-hq11-18km.blk": sead,
-        "no-long-range-sams.blk": easy,
-        "peaceful-exploration.blk": peaceful,
+        "peaceful.blk": peaceful,
     }.items():
         assert_balanced(variant)
         (KAMCHATKA_DIR / name).write_text(variant, encoding="utf-8")
 
 
-def write_variant(name: str, text: str) -> None:
-    assert_balanced(text)
-    (MISSION_DIR / name).write_text(text, encoding="utf-8")
-
-
 def main() -> None:
     source = SOURCE.read_text(encoding="utf-8")
-
-    no_lrsam = remove_object_groups_with_templates(
-        source,
-        ("sam_site_s300", "sam_site_sampt"),
+    MISSION_DIR.mkdir(parents=True, exist_ok=True)
+    normal, count = re.subn(
+        r'(?m)^(\s*)locName:t="[^"]*"$',
+        r'\1locName:t="Nuclear Escalation · Archipelago · 2018 · Normal"',
+        source, count=1,
     )
-    if no_lrsam.count("sam_site_s300{") or no_lrsam.count("sam_site_sampt{"):
-        raise ValueError("Long-range SAM templates remain in no-lrsam variant")
-    easy_sams_disabled = disable_sam_channels(source)
-    short_range_no_lrsam = override_all_direct_2018_air_defenses(
-        easy_sams_disabled
+    if count != 1:
+        raise ValueError("Could not replace Archipelago title")
+    (MISSION_DIR / "normal.blk").write_text(normal, encoding="utf-8")
+    silent = disable_sam_channels(source)
+    peaceful = enable_peaceful_player_protection(silent)
+    peaceful = add_quick_start_package(
+        peaceful, ARCHIPELAGO_AIRSPAWNS,
+        main_forward_suffixes=("04", "05"), helicopter_fields=("01", "02", "03"),
     )
-    quick_start_no_lrsam = add_quick_start_package(
-        short_range_no_lrsam,
-        ARCHIPELAGO_AIRSPAWNS,
-        main_forward_suffixes=("04", "05"),
-        helicopter_fields=("01", "02", "03"),
-    )
-    write_variant(
-        "no-lrsam.blk",
-        set_english_metadata(
-            quick_start_no_lrsam,
-            "EASY · STRATEGIC SAMS DISABLED",
-            "The eight S-300 and eight SAMP/T strategic sites remain physically present but cannot engage. HQ-11 and SPYDER sensors activate within 18 km, Pantsir within 8 km, and directly configurable 2S6 and Crotale units within 6 km. Quick-start spawns are enabled.",
-        ),
-    )
-
-    no_lrsam_no_airfield_aa = remove_nested_blocks(no_lrsam, "airfield_aa_2018")
-    if no_lrsam_no_airfield_aa.count("airfield_aa_2018{"):
-        raise ValueError("Airfield AA templates remain in no-airfield-AA variant")
-    write_variant(
-        "no-lrsam-no-airfield-aa.blk",
-        set_english_metadata(
-            no_lrsam_no_airfield_aa,
-            "NO STRATEGIC SAMS / NO AIRFIELD AA",
-            "Strategic SAM sites and all airfield-defense groups are removed.",
-        ),
-    )
-
-    silent_lrsam = add_zero_ammo_sam_settings(source)
-    if silent_lrsam.count("rearmTimeOnField:r=1000000000.0") != 16:
-        raise ValueError("Not every strategic SAM launcher definition was overridden")
-    write_variant(
-        "silent-lrsam-experimental.blk",
-        set_english_metadata(
-            silent_lrsam,
-            "FAILED TEST · ZERO-AMMO OVERRIDE",
-            "Retained for research; the server ignores this nested ammo override.",
-        ),
-    )
-
-    zero_channel_lrsam = disable_sam_channels(source)
-    if zero_channel_lrsam.count("sam_site__missile_channels_max:i=0") != 16:
-        raise ValueError("Not every strategic SAM site's missile channels were disabled")
-    strategic_sams_silent = set_english_metadata(
-        zero_channel_lrsam,
-        "SEAD TRAINING · STRATEGIC SAMS SILENT",
-        "Strategic S-300 and SAMP/T sites remain present but have zero engagement channels.",
-    )
-    write_variant(
-        "sead-training-strategic-sams-silent.blk", strategic_sams_silent
-    )
-    # Keep the previously published URL working as a stable compatibility alias.
-    write_variant(
-        "silent-lrsam-zero-channels-experimental.blk", strategic_sams_silent
-    )
-
-    hq11_18km = override_both_airfield_long_range_defenses(
-        zero_channel_lrsam,
-        expected_airfields=12,
-    )
-    quick_start_hq11_18km = add_quick_start_package(
-        hq11_18km,
-        ARCHIPELAGO_AIRSPAWNS,
-        main_forward_suffixes=("04", "05"),
-        helicopter_fields=("01", "02", "03"),
-    )
-    write_variant(
-        "sead-training-hq11-18km.blk",
-        set_english_metadata(
-            quick_start_hq11_18km,
-            "SEAD TRAINING · AIRFIELD SAMS 18 KM",
-            "Strategic sites cannot engage; HQ-11 and SPYDER sensors activate only within 18 km. Quick-start aircraft, helicopter, and naval spawns are enabled.",
-        ),
-    )
-
-    quick_start_experiment = add_quick_start_package(
-        hq11_18km,
-        ARCHIPELAGO_AIRSPAWNS,
-        main_forward_suffixes=("04", "05"),
-        helicopter_fields=("01", "02", "03"),
-    )
-    quick_start_experiment = set_english_metadata(
-        quick_start_experiment,
-        "EXPERIMENT · AIR + HELI + NAVAL",
-        "Strategic sites are silent; HQ-11, SPYDER, and missile-ship engagement are capped at 18 km; player respawn is 30 seconds; aircraft, helicopter, and naval spawns are enabled.",
-    )
-    write_variant("experimental-quick-start-airspawns.blk", quick_start_experiment)
-
-    short_range_experiment = override_all_direct_2018_air_defenses(
-        zero_channel_lrsam,
-        tunguska_radius=6000.0,
-        crotale_radius=6000.0,
-        pantsir_radius=8000.0,
-        long_airfield_radius=18000.0,
-    )
-    short_range_experiment = add_quick_start_package(
-        short_range_experiment,
-        ARCHIPELAGO_AIRSPAWNS,
-        main_forward_suffixes=("04", "05"),
-        helicopter_fields=("01", "02", "03"),
-    )
-    short_range_experiment = set_english_metadata(
-        short_range_experiment,
-        "EXPERIMENT · SHORT-RANGE DEFENSES",
-        "Strategic sites are silent; HQ-11 and SPYDER sensors activate within 18 km, Pantsir within 8 km, and directly configurable 2S6 and Crotale units within 6 km. Quick-start spawns are enabled.",
-    )
-    write_variant(
-        "experimental-short-range-air-defenses.blk", short_range_experiment
-    )
-
-    peaceful_exploration = enable_peaceful_player_protection(zero_channel_lrsam)
-    peaceful_exploration = add_quick_start_package(
-        peaceful_exploration,
-        ARCHIPELAGO_AIRSPAWNS,
-        main_forward_suffixes=("04", "05"),
-        helicopter_fields=("01", "02", "03"),
-    )
-    peaceful_exploration = set_english_metadata(
-        peaceful_exploration,
-        "PEACEFUL EXPLORATION",
+    peaceful = set_english_metadata(
+        peaceful, "Peaceful",
         "All map units remain present, strategic sites have zero engagement channels, and every player vehicle is continuously hidden from AI targeting and made immortal. Quick-start aircraft, helicopter, and naval spawns are enabled.",
     )
-    write_variant("peaceful-exploration.blk", peaceful_exploration)
-
-    hq11_silent = override_team1_airfield_roster(
-        zero_channel_lrsam,
-        hq11_threat_radius=0.0,
-        hq11_ammo=0,
-        hq11_radar_managed=False,
-    )
-    write_variant(
-        "sead-training-hq11-silent.blk",
-        set_english_metadata(
-            hq11_silent,
-            "SEAD TRAINING · HQ-11 SILENT",
-            "Strategic sites cannot engage; HQ-11 sensors and initial missile load are disabled.",
-        ),
-    )
-
+    assert_balanced(peaceful)
+    (MISSION_DIR / "peaceful.blk").write_text(peaceful, encoding="utf-8")
     build_southeastern_city_variants()
     build_kamchatka_variants()
-
-    # Keep the lower-era families on the same one-command regeneration path.
     from build_all_eras import build_all_era_variants
 
     build_all_era_variants()
